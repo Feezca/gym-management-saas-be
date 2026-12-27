@@ -2,6 +2,7 @@ package com.gym.config;
 
 import com.gym.security.JwtAuthenticationEntryPoint;
 import com.gym.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -69,7 +70,10 @@ public class SecurityConfig {
                 .authenticationEntryPoint(jwtAuthenticationEntryPoint)
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/login","/api/auth/register","/api/auth/register-first-admin").permitAll()
+                // Internal forward to /error: without this a 403 is turned into a 401.
+                // A direct request to /error still requires authentication.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/api/auth/login").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/super-admin/**").hasRole("SUPERADMIN")
                 .requestMatchers("/api/admin/**").hasAnyRole("ADMIN","SUPERADMIN")

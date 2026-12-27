@@ -12,7 +12,8 @@
 - Single test: `.\gradlew.bat test --tests "com.gym.service.GymServiceTest"`
 - Unix/macOS equivalents use `./gradlew`.
 - No lint, formatter, or typecheck tasks are configured; Gradle build compiles and tests.
-- Config lives in `src/main/resources/application.yml` (DB and JWT). The root `.env` is empty and is not loaded by Spring.
+- Config lives in `src/main/resources/application.yml`. DB and JWT credentials come from `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `JWT_SECRET`; `SecretsValidationConfig` stops startup when one is missing or insecure. Spring does not load `.env`; `.env.example` lists the names.
+- The first `SUPERADMIN` is created at startup by `SuperAdminBootstrapRunner` from `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` (no defaults), only when none exists. If they are missing it logs a warning and creates nothing. There is no public registration endpoint.
 - Environment: Gradle wrapper is 8.5, which does not support running on JDK 23. Use JDK 17 (`build.gradle.kts` declares a 17 toolchain). In IntelliJ set Project SDK and `Gradle JVM` to a JDK 17 install (e.g. `temurin-17`); for the terminal set `JAVA_HOME` to JDK 17 before invoking `gradlew`.
 - IntelliJ: run the shared `GymManagementApplication` configuration (`.run/GymManagementApplication.run.xml`) instead of the Gradle `bootRun` task to stream application logs live in the Run console.
 - Timezone: PostgreSQL rejects the legacy Windows default `America/Buenos_Aires`; both `bootRun` and the shared run configuration force `-Duser.timezone=America/Argentina/Buenos_Aires`.

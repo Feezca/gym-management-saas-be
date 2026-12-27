@@ -30,6 +30,7 @@ public class MemberController {
     }
 
     @GetMapping("/routines")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER')")
     public ResponseEntity<List<RoutineResponse>> getMyRoutines(Authentication authentication) {
         // In a real application, you would extract the member ID from the JWT token
         Long memberId = 1L;  // Placeholder
@@ -37,47 +38,56 @@ public class MemberController {
     }
 
     @GetMapping("/routines/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER')")
     public ResponseEntity<RoutineResponse> getRoutineById(@PathVariable Long id) {
         return ResponseEntity.ok(routineService.getRoutineById(id));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER')")
     public ResponseEntity<MemberResponse> getMemberById(@PathVariable Long id) {
         return ResponseEntity.ok(memberService.getMemberById(id));
     }
 
     @PutMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<MemberResponse> updateMember(@Valid @RequestBody CreateMemberRequest request) {
         return ResponseEntity.ok(memberService.updateMember(request));
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public MemberResponse createMember(@Valid @RequestBody CreateMemberRequest request) {
         return memberService.createMember(request);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteMember(@PathVariable Long id) {
         memberService.deleteMember(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/search")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER')")
     public Page<MemberResponse> search(@ModelAttribute BaseFilterDto filter) {
         return memberService.search(filter);
     }
 
     @GetMapping("/statistics")
+    @PreAuthorize("hasRole('ADMIN')")
     public MemberStatisticsResponse getMemberStatistics() {
         return memberService.getMemberStatistics();
     }
 
     @GetMapping("/recent")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER')")
     public List<MemberResponse> getRecentMembers() {
         return memberService.lastFourMembers();
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER')")
     public List<MemberResponse> getAllMembers() {
         return memberService.getAllMembers();
     }

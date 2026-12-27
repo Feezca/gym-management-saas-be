@@ -1,6 +1,5 @@
 package com.gym.service.auth.impl;
 
-import com.gym.dto.request.CreateUserRequest;
 import com.gym.dto.request.LoginRequest;
 import com.gym.dto.request.RefreshTokenRequest;
 import com.gym.dto.response.CurrentUserResponse;
@@ -8,7 +7,6 @@ import com.gym.dto.response.LoginResponse;
 import com.gym.dto.response.UserResponse;
 import com.gym.domain.public_.entity.RefreshToken;
 import com.gym.domain.public_.entity.User;
-import com.gym.enums.Role;
 import com.gym.exception.ResourceNotFoundException;
 import com.gym.exception.UnauthorizedException;
 import com.gym.mapper.UserMapper;
@@ -109,36 +107,6 @@ public class AuthServiceImpl implements IAuthService {
                 UserMapper.userToCurrentUserResponse(user);
 
         return new LoginResponse(newAccessToken, newRefreshTokenString, userResponse);
-    }
-
-    @Override
-    public LoginResponse registerFirstAdmin(CreateUserRequest request) {
-        /* long adminCount = userRepository.countByRole("ADMIN");
-        if (adminCount > 0) {
-            throw new UnauthorizedException("Admin user already exists");
-        } */
-
-        User admin = new User();
-        admin.setName("Super Admin");
-        admin.setEmail(request.getEmail());
-        admin.setPassword(passwordEncoder.encode(request.getPassword()));
-        admin.setRole(Role.SUPERADMIN);
-        admin.setEnabled(true);
-        userRepository.save(admin);
-        log.debug("First superadmin user created with email: {}", admin.getEmail());
-
-        String accessToken = jwtUtil.generateAccessToken(admin.getEmail(), admin.getRole().name(), "public");
-        String refreshTokenString = jwtUtil.generateRefreshToken(admin.getEmail());
-
-        RefreshToken refreshToken = new RefreshToken();
-        refreshToken.setToken(refreshTokenString);
-        refreshToken.setUser(admin);
-        refreshToken.setExpiryDate(LocalDateTime.now().plusDays(7));
-        refreshToken.setRevoked(false);
-        refreshTokenRepository.save(refreshToken);
-
-        CurrentUserResponse userResponse = UserMapper.userToCurrentUserResponse(admin);
-        return new LoginResponse(accessToken, refreshTokenString, userResponse);
     }
 
     @Override

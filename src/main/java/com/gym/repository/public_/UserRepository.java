@@ -17,6 +17,7 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
+    boolean existsByRole(Role role);
     Optional<User> findByIdAndRole(Long id, Role role);
     List<User> findAllByRoleAndGymId(Role role, Long gymId);
 }

@@ -1,6 +1,5 @@
 package com.gym.controller;
 
-import com.gym.dto.request.CreateUserRequest;
 import com.gym.dto.request.LoginRequest;
 import com.gym.dto.request.RefreshTokenRequest;
 import com.gym.dto.response.CurrentUserResponse;
@@ -38,11 +37,6 @@ public class AuthController {
     @GetMapping("/test")
     public String test() {
         return "Auth Service is running.";
-    }
-
-    @PostMapping("/register-first-admin")
-    public ResponseEntity<LoginResponse> registerFirstAdmin(@Valid @RequestBody CreateUserRequest request) {
-        return ResponseEntity.ok(authService.registerFirstAdmin(request));
     }
 
     @PostMapping("/login")

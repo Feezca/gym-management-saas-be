@@ -3,9 +3,9 @@ spring:
     name: gym-management-system
   
   datasource:
-    url: jdbc:postgresql://localhost:5433/gym_db
-    username: postgres
-    password: "fc4570091"
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   flyway:
@@ -35,9 +35,9 @@ spring:
     time-zone: America/Argentina/Buenos_Aires
 
 jwt:
-  secret: your-256-bit-secret-key-change-this-in-production-make-it-long-enough
-  access-token-expiration: 3600000 # 15 minutes in milliseconds
-  refresh-token-expiration: 604800000 # 7 days in milliseconds
+  secret: ${JWT_SECRET}
+  access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:3600000} # 1 hour in milliseconds
+  refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000} # 7 days in milliseconds
 
 logging:
   pattern:

@@ -108,20 +108,44 @@ Hibernate will auto-create tables in the tenant schema when accessed for the fir
 
 ### Configuration
 
-Update `src/main/resources/application.yml`:
+Credentials come from environment variables. The application does not start if one of the
+required variables is missing or insecure. Spring Boot does **not** load `.env` files;
+`.env.example` only lists the names.
 
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/gym_saas
-    username: your_username
-    password: your_password
+| Variable | Required | Notes |
+|---|---|---|
+| `DB_URL` | Yes | Local: `jdbc:postgresql://localhost:5433/gym_db`. Docker Compose: use the service hostname and port 5432 |
+| `DB_USERNAME` | Yes | |
+| `DB_PASSWORD` | Yes | Trivial passwords are rejected |
+| `JWT_SECRET` | Yes | Random, at least 64 bytes |
+| `JWT_ACCESS_TOKEN_EXPIRATION` | No | Milliseconds, default 1 hour |
+| `JWT_REFRESH_TOKEN_EXPIRATION` | No | Milliseconds. The stored refresh token currently always expires after 7 days |
+| `SUPERADMIN_EMAIL` | First start | Email of the first SUPERADMIN. No default |
+| `SUPERADMIN_PASSWORD` | First start | Password of the first SUPERADMIN. No default |
 
-jwt:
-  secret: your-256-bit-secret-key-change-this-in-production
-  access-token-expiration: 900000  # 15 minutes
-  refresh-token-expiration: 604800000  # 7 days
+**First SUPERADMIN:** at startup, if no SUPERADMIN exists, one is created from
+`SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD`. If either is missing, or the email already
+belongs to another user, nothing is created, a warning is logged and the application keeps
+running. Once a SUPERADMIN exists both variables are ignored and can be removed; changing them
+does not change the existing password.
+
+Generate a JWT secret in PowerShell:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
 ```
+
+`GetBytes(64)` needs PowerShell 7.
+
+**Local development:** set the variables in the terminal that runs the application
+(`$env:DB_PASSWORD = "..."`), or in a personal IDE run configuration. Do not save them in the
+shared `.run/` configuration, which is committed.
+
+**Docker Compose:** pass them in the `environment` section of the backend service, with values
+kept outside Git, for example `JWT_SECRET: ${JWT_SECRET:?missing JWT_SECRET}`.
+
+**Changing the JWT secret** invalidates every access token. Also revoke the stored refresh tokens:
+`UPDATE public.refresh_tokens SET revoked = true;`
 
 ### Build and Run
 
@@ -180,7 +204,7 @@ curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "admin@gym.com",
-    "password": "password123"
+    "password": "<your-password>"
   }'
 ```
 

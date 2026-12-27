@@ -43,6 +43,15 @@ class JwtUtilTest {
     }
 
     @Test
+    void shouldRejectTokenSignedWithAnotherKey() {
+        JwtUtil other = new JwtUtil("another-test-secret-key-another-test-key", 60000L, 60000L);
+        String token = other.generateAccessToken("admin@gym.com", "ADMIN", "gym_wod");
+
+        assertThrows(io.jsonwebtoken.security.SignatureException.class,
+                () -> buildJwtUtil().extractEmail(token));
+    }
+
+    @Test
     void tokenShouldBeValid() {
         JwtUtil jwtUtil = buildJwtUtil();
 
