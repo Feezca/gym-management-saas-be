@@ -63,4 +63,23 @@ class JwtUtilTest {
 
         assertTrue(jwtUtil.isTokenValid(token, "admin@gym.com"));
     }
+
+    @Test
+    void shouldTellAccessAndRefreshTokensApart() {
+        JwtUtil jwtUtil = buildJwtUtil();
+        String access = jwtUtil.generateAccessToken("admin@gym.com", "ADMIN", "gym_wod");
+        String refresh = jwtUtil.generateRefreshToken("admin@gym.com");
+
+        assertFalse(jwtUtil.isTokenValid(refresh, "admin@gym.com"));
+        assertFalse(jwtUtil.isRefreshTokenValid(access));
+        assertTrue(jwtUtil.isRefreshTokenValid(refresh));
+    }
+
+    @Test
+    void shouldGenerateADifferentTokenEveryTime() {
+        JwtUtil jwtUtil = buildJwtUtil();
+
+        assertNotEquals(jwtUtil.generateRefreshToken("admin@gym.com"),
+                jwtUtil.generateRefreshToken("admin@gym.com"));
+    }
 }

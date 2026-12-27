@@ -74,6 +74,8 @@ public class SecurityConfig {
                 // A direct request to /error still requires authentication.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/auth/login").permitAll()
+                // Identified by the refresh token in the body, not by an access token
+                .requestMatchers("/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/super-admin/**").hasRole("SUPERADMIN")
                 .requestMatchers("/api/admin/**").hasAnyRole("ADMIN","SUPERADMIN")

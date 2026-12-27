@@ -71,6 +71,11 @@ public class AuthServiceImpl implements IAuthService {
     @Override
     public LoginResponse refreshToken(RefreshTokenRequest request) {
 
+        // Signature, JWT expiry and typ=refresh
+        if (!jwtUtil.isRefreshTokenValid(request.getRefreshToken())) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+
         RefreshToken oldToken = refreshTokenRepository.findByToken(request.getRefreshToken())
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
@@ -82,10 +87,14 @@ public class AuthServiceImpl implements IAuthService {
             throw new UnauthorizedException("Refresh token expired");
         }
 
+        User user = oldToken.getUser();
+
+        if (!user.getEnabled()) {
+            throw new UnauthorizedException("Account is disabled");
+        }
+
         oldToken.setRevoked(true);
         refreshTokenRepository.save(oldToken);
-
-        User user = oldToken.getUser();
 
         String newAccessToken = jwtUtil.generateAccessToken(
                 user.getEmail(),

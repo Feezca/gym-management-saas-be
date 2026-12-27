@@ -11,9 +11,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Component
 public class JwtUtil {
+
+    private static final String TYPE_CLAIM = "typ";
+    private static final String ACCESS_TYPE = "access";
+    private static final String REFRESH_TYPE = "refresh";
 
     private final SecretKey signingKey;
     private final Long accessTokenExpiration;
@@ -36,16 +41,20 @@ public class JwtUtil {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", role);
         claims.put("tenant", tenant);
+        claims.put(TYPE_CLAIM, ACCESS_TYPE);
         return createToken(claims, email, accessTokenExpiration);
     }
 
     public String generateRefreshToken(String email) {
-        return createToken(new HashMap<>(), email, refreshTokenExpiration);
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(TYPE_CLAIM, REFRESH_TYPE);
+        return createToken(claims, email, refreshTokenExpiration);
     }
 
     private String createToken(Map<String, Object> claims, String subject, Long expiration) {
         return Jwts.builder()
                 .claims(claims)
+                .id(UUID.randomUUID().toString())
                 .subject(subject)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
@@ -65,8 +74,12 @@ public class JwtUtil {
         return extractClaims(token).get("tenant", String.class);
     }
 
+    /** Valid only for access tokens: a refresh token never authenticates a request. */
     public boolean isTokenValid(String token, String email) {
-        return extractEmail(token).equals(email) && !isTokenExpired(token);
+        Claims claims = extractClaims(token);
+        return ACCESS_TYPE.equals(claims.get(TYPE_CLAIM, String.class))
+                && claims.getSubject().equals(email)
+                && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {
@@ -83,7 +96,7 @@ public class JwtUtil {
 
     public boolean isRefreshTokenValid(String token) {
         try {
-            return !isTokenExpired(token);
+            return REFRESH_TYPE.equals(extractClaims(token).get(TYPE_CLAIM, String.class));
         } catch (Exception e) {
             return false;
         }
