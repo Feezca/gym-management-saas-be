@@ -19,7 +19,6 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 | [A9](A9.md) | abierto | `Progress` admite un solo registro por socio |
 | [A10](A10.md) | abierto | Borrar un socio con historial falla |
 | [M7](M7.md) | abierto | Faltan índices en FKs (`payments.member_id`, `members.trainer_id`, `routines.member_id`) |
-| [M9](M9.md) | parcial | Email duplicado termina en 500 |
 | [M10](M10.md) | abierto | La respuesta omite `trainerId` |
 | [M11](M11.md) | abierto | Listados sin paginar |
 | [A11](A11.md) | abierto | Versión de framework sin parches |
@@ -43,25 +42,3 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 - **C6** Errores internos expuestos al cliente: el handler genérico responde un mensaje genérico con ID de correlación y registra la excepción con `log.error`.
 - **M2** El `catch` vuelve a llamar `doFilter`: una request podría ejecutarse dos veces: el filtro llama una sola vez a `doFilter`.
 - **B5** Archivo vacío versionado pese a estar en `.gitignore`: `.env` ya no está versionado; hay `.env.example`.
-- **SA1** Superadmin separado de la operación del gimnasio: tests en verde.
-
-## Feature: panel de superadmin
-
-Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding SA1`.
-
-Supuestos: un dueño puede tener varios gimnasios (ver [diseño](DISENO-multigym.md)); los gimnasios se suspenden, no se borran; el SUPERADMIN no opera datos internos de un gimnasio.
-
-| ID | Estado | Tarea | Depende de |
-|---|---|---|---|
-| [SA2](SA2.md) | parcial | Alta de admins robusta | - |
-| [SA3](SA3.md) | abierto | Consultar admins | SA2 |
-| [MG1](MG1.md) | abierto | Resolver el gimnasio activo en cada request | SA1 |
-| [MG2](MG2.md) | abierto | Listar mis gimnasios | MG1 |
-| [SA4](SA4.md) | abierto | Alta de gimnasio segura y con estado | SA2, MG1 |
-| [SA5](SA5.md) | abierto | Consultar y editar gimnasios | SA4 |
-| [SA6](SA6.md) | abierto | Asignar o reasignar el admin de un gimnasio | SA4, MG1 |
-| [SA7](SA7.md) | abierto | Habilitar y deshabilitar admins | SA3 |
-| [SA8](SA8.md) | abierto | Suspender y reactivar gimnasios | SA5, MG1 |
-| [SA9](SA9.md) | abierto | Restablecer la contraseña de un admin | SA3 |
-
-Para después: planes y cobro del servicio a cada gimnasio, métricas de la plataforma y auditoría de acciones del superadmin.
