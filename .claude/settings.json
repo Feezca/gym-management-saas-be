@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./build/**)",
+      "Read(./.gradle/**)",
+      "Read(./.idea/**)"
+    ]
+  }
+}

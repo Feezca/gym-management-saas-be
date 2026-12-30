@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface GymRepository extends JpaRepository<Gym, Long> {
     Optional<Gym> findBySchemaName(String schemaName);
+    boolean existsByNameIgnoreCase(String name);
 }
