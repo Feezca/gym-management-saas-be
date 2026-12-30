@@ -78,7 +78,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/super-admin/**").hasRole("SUPERADMIN")
-                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN","SUPERADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/trainer/**").hasAnyRole("ADMIN", "TRAINER")
                 .requestMatchers("/api/payment/**").hasRole("ADMIN")
                 .requestMatchers("/api/member/**").hasAnyRole("ADMIN", "TRAINER", "MEMBER")

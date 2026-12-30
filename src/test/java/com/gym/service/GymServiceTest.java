@@ -6,12 +6,14 @@ import com.gym.dto.request.CreateGymRequest;
 import com.gym.dto.response.CreateGymResponse;
 import com.gym.enums.Role;
 import com.gym.exception.ResourceNotFoundException;
+import com.gym.exception.UnauthorizedException;
 import com.gym.repository.public_.GymRepository;
 import com.gym.repository.public_.UserRepository;
 import com.gym.service.gym.impl.GymServiceImpl;
 import com.gym.service.provisioning.TenantProvisioningService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -53,9 +55,6 @@ class GymServiceTest {
         when(userRepository.findByIdAndRole(1L, Role.ADMIN))
                 .thenReturn(Optional.of(admin));
 
-        when(gymRepository.findBySchemaName("gym_wod_gym"))
-                .thenReturn(Optional.empty());
-
         when(gymRepository.save(any(Gym.class)))
                 .thenAnswer(invocation -> {
                     Gym gym = invocation.getArgument(0);
@@ -73,9 +72,52 @@ class GymServiceTest {
         assertEquals("WOD Gym", response.getName());
         assertEquals(1L, response.getAdminUserId());
 
-        verify(tenantProvisioningService).createTenant("gym_wod_gym");
+        verify(tenantProvisioningService).createTenant(admin.getTenant());
         verify(userRepository).save(admin);
         verify(gymRepository).save(any(Gym.class));
+    }
+
+    @Test
+    void shouldGenerateDistinctValidSchemasForLongNamesWithSamePrefix() {
+
+        User admin = new User();
+        admin.setId(1L);
+        admin.setRole(Role.ADMIN);
+
+        when(userRepository.findByIdAndRole(1L, Role.ADMIN))
+                .thenReturn(Optional.of(admin));
+        when(gymRepository.save(any(Gym.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        String prefix = "a".repeat(70);
+        gymService.createGym(new CreateGymRequest(prefix + " norte", 1L));
+        gymService.createGym(new CreateGymRequest(prefix + " sur", 1L));
+
+        ArgumentCaptor<String> schemas = ArgumentCaptor.forClass(String.class);
+        verify(tenantProvisioningService, times(2)).createTenant(schemas.capture());
+
+        // PostgreSQL trunca identificadores a 63 bytes: cada esquema debe entrar completo
+        schemas.getAllValues().forEach(schema ->
+                assertTrue(schema.matches("^[a-z][a-z0-9_]{0,62}$"), schema));
+        assertNotEquals(schemas.getAllValues().get(0), schemas.getAllValues().get(1));
+    }
+
+    @Test
+    void shouldRejectDuplicatedGymName() {
+
+        User admin = new User();
+        admin.setId(1L);
+        admin.setRole(Role.ADMIN);
+
+        when(userRepository.findByIdAndRole(1L, Role.ADMIN))
+                .thenReturn(Optional.of(admin));
+        when(gymRepository.existsByNameIgnoreCase("WOD Gym"))
+                .thenReturn(true);
+
+        assertThrows(UnauthorizedException.class,
+                () -> gymService.createGym(new CreateGymRequest("WOD Gym", 1L)));
+
+        verifyNoInteractions(tenantProvisioningService);
     }
 
     @Test

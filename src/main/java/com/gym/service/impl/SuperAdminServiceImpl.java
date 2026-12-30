@@ -1,5 +1,6 @@
 package com.gym.service.impl;
 
+import com.gym.exception.ConflictException;
 import com.gym.dto.request.CreateUserRequest;
 import com.gym.dto.response.UserResponse;
 import com.gym.domain.public_.entity.User;
@@ -28,6 +29,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     @Override
     public UserResponse createAdmin(CreateUserRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new ConflictException("Email already registered: " + request.getEmail());
+        }
+
         User admin = new User();
         admin.setName(request.getName());
         admin.setEmail(request.getEmail());
@@ -36,7 +41,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         admin.setEnabled(true);
         admin.setCreatedAt(LocalDateTime.now());
         userRepository.save(admin);
-        log.debug("admin user created with email: {}", admin.getEmail());
+        log.debug("admin user created with id: {}", admin.getId());
 
         return UserMapper.userToUserResponse(admin);
 

@@ -2,8 +2,13 @@
 
 ## Repo facts
 - Spring Boot 3.2.5 / Java 17 backend, Gradle Kotlin DSL. Multi-tenant gym SaaS using one PostgreSQL schema per gym.
-- This is a backend-only Gradle repo. The root `package.json` / `pnpm-lock.yaml` are stale Node leftovers; do not run `npm`/`pnpm` scripts here.
-- Existing detailed rules live in `.cursor/project.md`, `.cursor/rules.md`, and `.cursor/anti-patterns.md`. Keep changes consistent with them.
+
+## Forma de trabajo
+- Un hallazgo o funcionalidad por sesión. Backlog en `docs/backlog/README.md`; lee solo la ficha que corresponda. No leas `auditoria-backend-gym.md` salvo que te lo pidan.
+- Implementa en la sesión principal. Delega solo: buscar código (`explorer`), correr tests (`test-runner`) y revisar seguridad/tenancy (`tenant-reviewer`).
+- Al delegar, pasa rutas, objetivo y formato de respuesta; el subagente no ve la conversación.
+- Para cambios pequeños con archivo conocido, no delegues la búsqueda.
+- Reglas por área en `.claude/rules/`. No hagas commit sin que te lo pidan.
 
 ## Commands (Windows PowerShell)
 - Build + test: `.\gradlew.bat build`

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class GymServiceImpl implements GymService {
@@ -36,15 +37,12 @@ public class GymServiceImpl implements GymService {
 
         User owner = userRepository.findByIdAndRole(request.getAdminUserId(), Role.ADMIN).orElseThrow(()-> new ResourceNotFoundException("Admin user not found with id: " + request.getAdminUserId()));
 
-        String normalizedGymName = request.getName()
-                .toLowerCase()
-                .replaceAll("[^a-z0-9]", "_");
-
-        String schema = "gym_" + normalizedGymName;
-
-        if (repository.findBySchemaName(schema).isPresent()) {
-            throw new UnauthorizedException("Gym schema already exists");
+        if (repository.existsByNameIgnoreCase(request.getName())) {
+            throw new UnauthorizedException("Gym name already exists");
         }
+
+        // No se deriva del nombre comercial: PostgreSQL trunca identificadores a 63 bytes
+        String schema = "gym_" + UUID.randomUUID().toString().replace("-", "");
 
         // 1. Crear tenant real con tablas y datos iniciales usando Flyway
         tenantProvisioningService.createTenant(schema);
