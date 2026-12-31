@@ -29,6 +29,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -75,11 +76,34 @@ class SecurityStatusCodeServerTest {
         user.setEmail("user@gym.test");
         user.setPassword("unused");
         user.setRole(role);
+        if (role != Role.SUPERADMIN) {
+            user.setTenant("gym_test");
+        }
+        authenticate(user);
+
+        assertEquals(expected, status(request(path).header("Authorization", "Bearer token")));
+    }
+
+    @ParameterizedTest(name = "{1} without a gym on {0} returns 403")
+    @CsvSource({
+            "/api/member/statistics, ADMIN",
+            "/api/member/recent,     TRAINER"
+    })
+    void shouldRejectTenantOperationsWithoutATenant(String path, Role role) throws Exception {
+        User user = new User();
+        user.setEmail("user@gym.test");
+        user.setPassword("unused");
+        user.setRole(role);
+        authenticate(user);
+
+        assertEquals(403, status(request(path).header("Authorization", "Bearer token")));
+        verifyNoInteractions(memberService, routineService);
+    }
+
+    private void authenticate(User user) {
         when(jwtUtil.extractEmail("token")).thenReturn(user.getEmail());
         when(jwtUtil.isTokenValid("token", user.getEmail())).thenReturn(true);
         when(userDetailsService.loadUserByUsername(user.getEmail())).thenReturn(new UserPrincipal(user));
-
-        assertEquals(expected, status(request(path).header("Authorization", "Bearer token")));
     }
 
     @ParameterizedTest

@@ -7,7 +7,6 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 | ID | Estado | Problema |
 |---|---|---|
 | [C2](C2.md) | parcial | Secretos publicados en el repositorio |
-| [A7](A7.md) | abierto | Sin tenant se usa `public` |
 | [M1](M1.md) | parcial | El handler genérico convierte JSON inválido, 405 y denegaciones de método en 500 |
 | [M3](M3.md) | abierto | Si falla `SET search_path`, la conexión no se cierra |
 | [A1](A1.md) | abierto | Rutinas no funciona |
@@ -42,3 +41,4 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 - **M2** El `catch` vuelve a llamar `doFilter`: una request podría ejecutarse dos veces: el filtro llama una sola vez a `doFilter`.
 - **B5** Archivo vacío versionado pese a estar en `.gitignore`: `.env` ya no está versionado; hay `.env.example`.
 - **A8** Deshabilitar un usuario no tiene efecto inmediato: el filtro rechaza a los deshabilitados; login y refresh ya lo controlaban. Si se agrega un endpoint para deshabilitar, revocar ahí los refresh tokens.
+- **A7** Sin tenant se usa `public`: `TenantInterceptor` responde 403 a un usuario sin gimnasio fuera de `/api/auth`; el SUPERADMIN ya no accedía a rutas de tenant.
