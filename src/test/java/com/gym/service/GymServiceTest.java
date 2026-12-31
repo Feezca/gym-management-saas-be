@@ -5,8 +5,9 @@ import com.gym.domain.public_.entity.User;
 import com.gym.dto.request.CreateGymRequest;
 import com.gym.dto.response.CreateGymResponse;
 import com.gym.enums.Role;
+import com.gym.exception.BadRequestException;
 import com.gym.exception.ResourceNotFoundException;
-import com.gym.exception.UnauthorizedException;
+import com.gym.exception.ConflictException;
 import com.gym.repository.public_.GymRepository;
 import com.gym.repository.public_.UserRepository;
 import com.gym.service.gym.impl.GymServiceImpl;
@@ -14,6 +15,7 @@ import com.gym.service.provisioning.TenantProvisioningService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,7 +54,7 @@ class GymServiceTest {
         admin.setEmail("admin@gym.com");
         admin.setRole(Role.ADMIN);
 
-        when(userRepository.findByIdAndRole(1L, Role.ADMIN))
+        when(userRepository.findForUpdateById(1L))
                 .thenReturn(Optional.of(admin));
 
         when(gymRepository.save(any(Gym.class)))
@@ -72,9 +74,55 @@ class GymServiceTest {
         assertEquals("WOD Gym", response.getName());
         assertEquals(1L, response.getAdminUserId());
 
-        verify(tenantProvisioningService).createTenant(admin.getTenant());
-        verify(userRepository).save(admin);
-        verify(gymRepository).save(any(Gym.class));
+        assertEquals(10L, admin.getGym().getId());
+
+        // El esquema se crea al final: si Flyway falla, el rollback deshace gym y usuario
+        InOrder order = inOrder(gymRepository, userRepository, tenantProvisioningService);
+        order.verify(gymRepository).save(any(Gym.class));
+        order.verify(userRepository).save(admin);
+        order.verify(gymRepository).flush();
+        order.verify(tenantProvisioningService).createTenant(admin.getTenant());
+    }
+
+    @Test
+    void shouldCreateAnotherGymWithoutReplacingTheCurrentAssignment() {
+
+        User admin = new User();
+        admin.setId(1L);
+        admin.setRole(Role.ADMIN);
+        admin.setTenant("gym_existing");
+
+        when(userRepository.findForUpdateById(1L))
+                .thenReturn(Optional.of(admin));
+        when(gymRepository.save(any(Gym.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        gymService.createGym(new CreateGymRequest("Otro Gym", 1L));
+
+        ArgumentCaptor<Gym> saved = ArgumentCaptor.forClass(Gym.class);
+        verify(gymRepository).save(saved.capture());
+        assertSame(admin, saved.getValue().getOwner());
+        // Hasta que exista la selección de gimnasio, el login sigue usando la asignación actual
+        assertEquals("gym_existing", admin.getTenant());
+        assertNull(admin.getGym());
+        verify(tenantProvisioningService).createTenant(saved.getValue().getSchemaName());
+    }
+
+    @Test
+    void shouldRejectASuperAdminAsOwner() {
+
+        User superAdmin = new User();
+        superAdmin.setId(1L);
+        superAdmin.setRole(Role.SUPERADMIN);
+
+        when(userRepository.findForUpdateById(1L))
+                .thenReturn(Optional.of(superAdmin));
+
+        assertThrows(BadRequestException.class,
+                () -> gymService.createGym(new CreateGymRequest("WOD Gym", 1L)));
+
+        verify(gymRepository, never()).save(any(Gym.class));
+        verifyNoInteractions(tenantProvisioningService);
     }
 
     @Test
@@ -84,13 +132,15 @@ class GymServiceTest {
         admin.setId(1L);
         admin.setRole(Role.ADMIN);
 
-        when(userRepository.findByIdAndRole(1L, Role.ADMIN))
+        when(userRepository.findForUpdateById(1L))
                 .thenReturn(Optional.of(admin));
         when(gymRepository.save(any(Gym.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         String prefix = "a".repeat(70);
         gymService.createGym(new CreateGymRequest(prefix + " norte", 1L));
+        admin.setGym(null);
+        admin.setTenant(null);
         gymService.createGym(new CreateGymRequest(prefix + " sur", 1L));
 
         ArgumentCaptor<String> schemas = ArgumentCaptor.forClass(String.class);
@@ -109,12 +159,12 @@ class GymServiceTest {
         admin.setId(1L);
         admin.setRole(Role.ADMIN);
 
-        when(userRepository.findByIdAndRole(1L, Role.ADMIN))
+        when(userRepository.findForUpdateById(1L))
                 .thenReturn(Optional.of(admin));
         when(gymRepository.existsByNameIgnoreCase("WOD Gym"))
                 .thenReturn(true);
 
-        assertThrows(UnauthorizedException.class,
+        assertThrows(ConflictException.class,
                 () -> gymService.createGym(new CreateGymRequest("WOD Gym", 1L)));
 
         verifyNoInteractions(tenantProvisioningService);
@@ -127,7 +177,7 @@ class GymServiceTest {
         request.setName("WOD Gym");
         request.setAdminUserId(99L);
 
-        when(userRepository.findByIdAndRole(99L, Role.ADMIN))
+        when(userRepository.findForUpdateById(99L))
                 .thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
