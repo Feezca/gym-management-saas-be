@@ -103,6 +103,14 @@ class AuthTokenFlowTest {
     }
 
     @Test
+    void accessTokenOfADisabledUserIsRejected() throws Exception {
+        String access = accessToken();
+        user.setEnabled(false);
+
+        assertEquals(401, me(access).statusCode());
+    }
+
+    @Test
     void refreshTokenIsRejectedAsBearer() throws Exception {
         assertEquals(401, me(storedRefreshToken()).statusCode());
     }

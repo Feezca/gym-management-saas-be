@@ -13,6 +13,7 @@ public class UserPrincipal implements UserDetails {
     private final String email;
     private final String password;
     private final Role role;
+    private final boolean enabled;
     private final String tenant; // schema único
 
     public UserPrincipal(User user) {
@@ -20,6 +21,7 @@ public class UserPrincipal implements UserDetails {
         this.email = user.getEmail();
         this.password = user.getPassword();
         this.role = user.getRole();
+        this.enabled = Boolean.TRUE.equals(user.getEnabled());
         this.tenant = user.getTenant() != null
                 ? user.getTenant()
                 : null; // SUPERADMIN
@@ -52,5 +54,5 @@ public class UserPrincipal implements UserDetails {
     @Override public boolean isAccountNonExpired() { return true; }
     @Override public boolean isAccountNonLocked() { return true; }
     @Override public boolean isCredentialsNonExpired() { return true; }
-    @Override public boolean isEnabled() { return true; }
+    @Override public boolean isEnabled() { return enabled; }
 }
