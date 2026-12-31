@@ -76,7 +76,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         UserPrincipal principal =
                 (UserPrincipal) userDetailsService.loadUserByUsername(email);
 
-        if (email == null || !jwtUtil.isTokenValid(token, email)) {
+        if (email == null || !jwtUtil.isTokenValid(token, email) || !principal.isEnabled()) {
             return;
         }
 
