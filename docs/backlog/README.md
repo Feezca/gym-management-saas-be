@@ -12,8 +12,8 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 | [A1](A1.md) | abierto | Rutinas no funciona |
 | [A3](A3.md) | abierto | Dar de baja un entrenador no le quita el acceso |
 | [A4](A4.md) | abierto | `createdAt` nunca se completa |
-| [A5](A5.md) | abierto | El alta de gimnasio no es atómica y pisa asignaciones |
 | [A6](A6.md) | abierto | Alta de pagos sin validación |
+| [A12](A12.md) | abierto | Los gimnasios nuevos pueden crearse sin el CHECK de `trainers.payment_type` |
 | [A9](A9.md) | abierto | `Progress` admite un solo registro por socio |
 | [A10](A10.md) | abierto | Borrar un socio con historial falla |
 | [M7](M7.md) | abierto | Faltan índices en FKs (`payments.member_id`, `members.trainer_id`, `routines.member_id`) |
@@ -25,6 +25,7 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 | [M6](M6.md) | abierto | `baselineOnMigrate` sobre un esquema no vacío puede saltear V1 |
 | [M8](M8.md) | abierto | El catálogo se copia una vez: ejercicios globales nuevos no llegan a tenants |
 | [M12](M12.md) | abierto | DEBUG de seguridad y emails en consola |
+| [M13](M13.md) | abierto | Dos altas simultáneas pueden repetir el nombre de un gimnasio |
 | [B1](B1.md) | parcial | Comentario de expiración incorrecto |
 | [B2](B2.md) | abierto | `show-sql` anidado donde no tiene efecto |
 | [B3](B3.md) | parcial | README desactualizado |
@@ -42,3 +43,4 @@ Orden sugerido: de arriba hacia abajo. Uso: `/fix-finding C5`.
 - **B5** Archivo vacío versionado pese a estar en `.gitignore`: `.env` ya no está versionado; hay `.env.example`.
 - **A8** Deshabilitar un usuario no tiene efecto inmediato: el filtro rechaza a los deshabilitados; login y refresh ya lo controlaban. Si se agrega un endpoint para deshabilitar, revocar ahí los refresh tokens.
 - **A7** Sin tenant se usa `public`: `TenantInterceptor` responde 403 a un usuario sin gimnasio fuera de `/api/auth`; el SUPERADMIN ya no accedía a rutas de tenant.
+- **A5** El alta de gimnasio no es atómica y pisa asignaciones: un dueño puede tener varios gimnasios y un gym nuevo no pisa su asignación (hasta la selección de gimnasio y los roles por gym, un admin solo accede al primero y un TRAINER nombrado dueño no puede administrar el suyo); se completa `gym_id`; Flyway corre al final y un fallo revierte gym y usuario. No se agregó estado `PROVISIONING`: si Flyway falla puede quedar un esquema huérfano. Los admins creados antes siguen con `gym_id` nulo.
